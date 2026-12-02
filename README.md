@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-MULTI_LABEL_LOG_LOSS%200.02081-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-MULTI_LABEL_LOG_LOSS%200.02067-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/mechanisms-of-action-moa-prediction)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/lish-moa)
@@ -14,7 +14,7 @@
 
 ## Executive Overview
 
-Predict `moa_label` (binary classification) across `65` structured predictors on `lish-moa` under strict leak-free 5-fold out-of-fold validation to minimize `MULTI_LABEL_LOG_LOSS`.
+Predict `moa_label` (binary classification) across `70` structured predictors on `lish-moa` under strict leak-free 5-fold out-of-fold validation to minimize `MULTI_LABEL_LOG_LOSS`.
 
 Production data science teams need pipelines that are not only accurate, but **readable, explainable, and maintainable**. Every transformation in this repository is organized by pipeline topology stage (`preprocessing`, `feature_engineering`, `objective`, `models`, `postprocess`) and validated incrementally via **sovLoop** (operating in private stealth mode).
 
@@ -36,9 +36,9 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Challenge / Dataset** | **Mechanisms of Action (MoA) Prediction** (`lish-moa`) |
 | **Target Variable (`y`)** | `moa_label` (`binary_classification`) |
 | **Evaluation KPI** | `MULTI_LABEL_LOG_LOSS` (Lower is better) |
-| **Baseline 5-Fold OOF Score** | `0.02735` |
-| **Champion 5-Fold OOF Score** | **`0.02081`** (`+0.00654` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.00179` across `5` strict folds |
+| **Baseline 5-Fold OOF Score** | `0.02737` |
+| **Champion 5-Fold OOF Score** | **`0.02067`** (`+0.00670` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.00177` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,8 +49,10 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CatBoost Symmetric** (`catboost`) | `0.02104 ± 0.00187` | `3063.5 ms` | `19.48 ms` | `78.2%` | `Best Solo + Fastest SLA` |
-| **Optuna LightGBM** (`lgbm`) | `0.02119 ± 0.00204` | `1537.2 ms` | `40.56 ms` | `21.8%` | `Active Ensemble Member` |
+| **Optuna LightGBM** (`lgbm`) | `0.02103 ± 0.00212` | `1301.0 ms` | `34.17 ms` | `27.2%` | `Best Solo Accuracy` |
+| **CatBoost Symmetric** (`catboost`) | `0.02105 ± 0.00196` | `3347.8 ms` | `23.05 ms` | `67.4%` | `Fastest Low-Latency` |
+| **Swap-Noise DAE + Supervised MLP** (`dae_mlp`) | `0.02383 ± 0.00173` | `18479.7 ms` | `56.64 ms` | `5.4%` | `Active Ensemble Member` |
+| **Multi-Label Cohort GBDT+Ridge** (`multilabel_gbdt`) | `0.02815 ± 0.01199` | `1938.5 ms` | `57.53 ms` | `0.0%` | `Standby Candidate` |
 
 ---
 
@@ -60,9 +62,10 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `MULTI_LABEL_LOG_LOSS` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gen 0** | `scaffold` | Baseline initialization | `0.02735` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned` | `0.02084` | `+0.00651` | [Reference Blueprint `lish_moa_gold`] Mechanisms of Action (MoA) — Drug-Disjoint Multi-Label SVD + Ridge/Prototype Priors + Calibrated Multi-Label Ensemble |
-| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned` | `0.02081` | `+0.00003` | [Phase-2 Neural/Foundation Extension 1/14] Add `catboost_tuned` onto Phase-1 champion & reweight OOF blend |
+| **Gen 0** | `scaffold` | Baseline initialization | `0.02737` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned` | `0.02077` | `+0.00661` | [Reference Blueprint `lish_moa_gold`] Mechanisms of Action (MoA) — Drug-Disjoint Multi-Label SVD + Ridge/Prototype Priors + Calibrated Multi-Label Ensemble |
+| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `multilabel_gbdt_head`, `dae_mlp_head` | `0.02076` | `+0.00001` | [Improve Reference `lish_moa_gold`] Combine Optuna LightGBM, cohort-aware Multi-Label GBDT, and GPU Swap-Noise DAE+MLP for multi-label log-loss diversity. |
+| **Gen 3** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `multilabel_gbdt_head`, `dae_mlp_head` | `0.02067` | `+0.00009` | [Improve Reference `lish_moa_gold`] Add symmetric-tree CatBoost alongside Multi-Label GBDT and DAE+MLP for calibrated probability variance reduction. |
 
 ---
 
@@ -70,13 +73,13 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 ```mermaid
 flowchart LR
-    DATA["Raw Data (65 predictors)"] --> SPLIT["5-Fold CV Split"]
+    DATA["Raw Data (70 predictors)"] --> SPLIT["5-Fold CV Split"]
     SPLIT --> PRE["1. Preprocessing: median_impute"]
     PRE --> FEAT["2. Features: row_summary_stats"]
     FEAT --> OBJ["3. Objective: label_smoothing_objective"]
-    OBJ --> M0["4. Ensemble: CatBoost Symmetric (78%) + Optuna LightGBM (22%)"]
+    OBJ --> M0["4. Ensemble: Optuna LightGBM (27%) + CatBoost Symmetric (67%) + Swap-Noise DAE + Supervised MLP (5%)"]
     M0 --> POST["5. Post-Processing: multiclass_temp_calibrator"]
-    POST --> OUT["5-Fold OOF & Holdout (MULTI_LABEL_LOG_LOSS = 0.02081)"]
+    POST --> OUT["5-Fold OOF & Holdout (MULTI_LABEL_LOG_LOSS = 0.02067)"]
 ```
 
 | Deliverable | Role in Production Workflow |
