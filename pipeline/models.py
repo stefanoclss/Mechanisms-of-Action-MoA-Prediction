@@ -2,7 +2,7 @@
 
 Synthesized by sovLoop (Model: qwen3.5:9b)
 Target: `moa_label` (binary_classification | MULTI_LABEL_LOG_LOSS)
-Active Model Operations: lgbm_optuna_tuned
+Active Model Operations: lgbm_optuna_tuned, catboost_tuned
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import pandas as pd
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
-ACTIVE_MODEL_OPS: tuple[str, ...] = ('lgbm_optuna_tuned',)
+ACTIVE_MODEL_OPS: tuple[str, ...] = ('lgbm_optuna_tuned', 'catboost_tuned')
 IS_BINARY_TASK: bool = "binary_classification" == "binary_classification"
 
 
